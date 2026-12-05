@@ -280,6 +280,7 @@ namespace Bakaford {
 					qbest=qnew;
 					bestenergy=energy(qnew,q);
 				}
+				if(bestenergy<=expecteps) return qbest;
 				temperature*=cdcoef;
 			} while(temperature>=expecteps);  // Simulated Annealing
 			if(bestenergy<=expecteps||maxepoch==0) return qbest;
@@ -334,6 +335,7 @@ namespace Bakaford {
 					qbest=qnew;
 					bestenergy=energy(qnew,q);
 				}
+				if(std::fabs(bestenergy)<=expecteps) return qbest;
 				temperature*=cdcoef;
 			} while(temperature>=expecteps);  // Simulated Annealing
 			if(bestenergy<=expecteps||maxepoch==0) return qbest;
