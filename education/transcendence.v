@@ -1,7 +1,7 @@
 (******************************************************************************
- * Bakaford/TranscendenceProof: The formal proof of the transcendence.        *
+ * Bakaford/TranscendenceProof: The formal proof of the transcendence.       *
  * @Author: classzheng@github                                                 *
- * @Date: 2026.12.12 (latest upd)                                             *
+ * @Date: 2026.12.13latest upd)                                             *
  * @Reference: https://classzheng.github.io/                                  *
  * @Modules: { MainProof }                                                    *
  ******************************************************************************)
@@ -10,7 +10,7 @@ From Coq Require Import Reals Psatz QArith List.
 Import ListNotations.
 Open Scope R_scope.
 
-(* Coefficients are listed from highest degree to constant term. Thus
+(* Coefficients are listed from highest degree to constant term.
    EvalPoly [a_n; ...; a_0] x is sum_i a_i * x^i. Q2R embeds rational
    coefficients into the real numbers. *)
 Fixpoint EvalPoly (coeffs : list Q) (x : R) : R :=
@@ -19,90 +19,78 @@ Fixpoint EvalPoly (coeffs : list Q) (x : R) : R :=
   | a :: rest => Q2R a * x ^ (length rest) + EvalPoly rest x
   end.
 
-Definition NonzeroCoeffs (coeffs : list Q) : Prop :=
+Definition HasNonzeroCoeff (coeffs : list Q) : Prop :=
   exists a, In a coeffs /\ a <> 0%Q.
 
-(* The usual finite-decimal coefficients are a subset of Q, so working over
-   all of Q proves the corresponding non-vanishing claim for finite decimals. *)
+(* Finite-decimal coefficients are rational, so working over Q covers them. *)
 Definition Transcendental (x : R) : Prop :=
-  forall coeffs, NonzeroCoeffs coeffs -> EvalPoly coeffs x <> 0.
+  forall coeffs, HasNonzeroCoeff coeffs -> EvalPoly coeffs x <> 0.
 
-(* Lindemann-Weierstrass consequence: if a nonzero real algebraic number is
-   exponentiated, the result is transcendental. AlgebraicReal is left abstract
-   because its full definition and analytic theorem are not proved here. *)
+(* The analytic Lindemann-Weierstrass result is assumed here. *)
 Parameter AlgebraicReal : R -> Prop.
 Axiom Algebraic1 : AlgebraicReal 1.
 Axiom LWLemma :
   forall x, AlgebraicReal x -> x <> 0 -> Transcendental (exp x).
 
-Theorem Exp1Transcendental : Transcendental (exp 1).
+Theorem Exp1Trans : Transcendental (exp 1).
 Proof.
   apply LWLemma.
   - exact Algebraic1.
   - lra.
 Qed.
 
-(* The proof that pi is transcendental uses Lindemann-Weierstrass together
-   with the complex Euler identity. The complex-analytic bridge is recorded as
-   this explicit assumption rather than hidden in a purported proof. *)
+(* The complex Euler identity bridge is recorded as an explicit assumption. *)
 Axiom PiTranscendental : Transcendental PI.
 
-Theorem RationalLinearCombinationOfPowersNonzero
+Theorem RatPowersNonzero
     (x : R) (hx : Transcendental x) (coeffs : list Q)
-    (hcoeffs : NonzeroCoeffs coeffs) :
+    (hcoeffs : HasNonzeroCoeff coeffs) :
     EvalPoly coeffs x <> 0.
 Proof.
   exact (hx coeffs hcoeffs).
 Qed.
 
-Corollary PiPowersRationallyIndependent :
-    forall coeffs, NonzeroCoeffs coeffs -> EvalPoly coeffs PI <> 0.
+Corollary PiPowersRatIndep :
+    forall coeffs, HasNonzeroCoeff coeffs -> EvalPoly coeffs PI <> 0.
 Proof.
   intros coeffs hcoeffs.
-  exact (RationalLinearCombinationOfPowersNonzero
-           PI PiTranscendental coeffs hcoeffs).
+  exact (RatPowersNonzero PI PiTranscendental coeffs hcoeffs).
 Qed.
 
-Corollary Exp1PowersRationallyIndependent :
-    forall coeffs, NonzeroCoeffs coeffs -> EvalPoly coeffs (exp 1) <> 0.
+Corollary Exp1PowersRatIndep :
+    forall coeffs, HasNonzeroCoeff coeffs ->
+      EvalPoly coeffs (exp 1) <> 0.
 Proof.
   intros coeffs hcoeffs.
-  exact (RationalLinearCombinationOfPowersNonzero
-           (exp 1) Exp1Transcendental coeffs hcoeffs).
+  exact (RatPowersNonzero (exp 1) Exp1Trans coeffs hcoeffs).
 Qed.
 
-(* A prime-exponent collision needs the exponents to be distinct and the
-   multiplier to be at least 2. Without these conditions the source claim is
-   false, for example q = 1 * p when q = p. *)
+(* A prime-exponent collision needs distinct exponents and a multiplier
+   of at least 2. *)
 Record PrimeNat (prime : nat) : Prop := {
   PrimeGt1 : (1 < prime)%nat;
   PrimeDivisors : forall div, Nat.divide div prime ->
     div = 1%nat \/ div = prime
 }.
 
-Lemma DistinctPrimesNoNontrivialMultiple
-    (primeP primeQ multiplier : nat)
-    (hp : PrimeNat primeP) (hq : PrimeNat primeQ)
-    (hmultiplier : (1 < multiplier)%nat)
-    (hpq : primeP <> primeQ) :
-    primeQ <> (multiplier * primeP)%nat.
+Lemma DistinctPrimesNoMult
+    (p q mult : nat) (hp : PrimeNat p) (hq : PrimeNat q)
+    (hmult : (1 < mult)%nat) (hpq : p <> q) :
+    q <> (mult * p)%nat.
 Proof.
   intros hEq.
-  assert (hADiv : Nat.divide multiplier primeQ).
-  { exists primeP. nia. }
-  destruct (PrimeDivisors primeQ hq multiplier hADiv)
-    as [hMultiplier1 | hMultiplierQ].
+  assert (hDiv : Nat.divide mult q).
+  { exists p. nia. }
+  destruct (PrimeDivisors q hq mult hDiv) as [hMult1 | hMultQ].
   - lia.
-  - subst multiplier.
-    pose proof (PrimeGt1 primeQ hq) as hqGt.
-    pose proof (PrimeGt1 primeP hp) as hpGt.
+  - subst mult.
+    pose proof (PrimeGt1 q hq) as hqGt.
+    pose proof (PrimeGt1 p hp) as hpGt.
     nia.
 Qed.
 
-(* Formalize straightedge-and-compass constructions with predicates.
-   This proof assumes, rather than derives, the algebraic closure property
-   of finite straightedge-and-compass constructions. *)
-
+(* Straightedge-and-compass constructions are formalized by predicates.
+   The algebraicity of finite constructions is assumed, not proved here. *)
 Definition EuclideanPoint : Type := (R * R)%type.
 
 Parameter ConstructiblePoint : EuclideanPoint -> Prop.
@@ -113,55 +101,79 @@ Definition PointDist (p q : EuclideanPoint) : R :=
         (snd p - snd q) ^ 2).
 
 (* A transcendental real number is not algebraic. *)
-Axiom TranscendentalNotAlgebraic :
-  forall x : R,
-    Transcendental x -> ~ AlgebraicReal x.
+Axiom TransNotAlg :
+  forall x : R, Transcendental x -> ~ AlgebraicReal x.
 
-(* From algebraic known quantities, a finite straightedge-and-compass
-   construction produces points with algebraic coordinates. *)
-Axiom ConstructiblePointCoordsAlgebraic :
+(* Constructed points have algebraic coordinates. *)
+Axiom CPointCoordsAlg :
   forall p : EuclideanPoint,
     ConstructiblePoint p ->
     AlgebraicReal (fst p) /\ AlgebraicReal (snd p).
 
-(* A segment constructed by this process has algebraic length. *)
-Axiom ConstructibleSegmentAlgebraic :
+(* Constructed segments have algebraic length. *)
+Axiom CSegmentLengthAlg :
   forall p q : EuclideanPoint,
     ConstructibleSegment p q ->
     AlgebraicReal (PointDist p q).
 
-Theorem TranscendentalPointCoordUnconstructible :
+Theorem TransPointNotConstructible :
   forall p : EuclideanPoint,
     (Transcendental (fst p) \/ Transcendental (snd p)) ->
     ~ ConstructiblePoint p.
 Proof.
   intros p hTrans hConstructible.
-  pose proof
-    (ConstructiblePointCoordsAlgebraic
-       p hConstructible) as hCoords.
+  pose proof (CPointCoordsAlg p hConstructible) as hCoords.
   destruct hTrans as [hx | hy].
   - destruct hCoords as [hxAlg _].
-    exact (TranscendentalNotAlgebraic
-             (fst p) hx hxAlg).
+    exact (TransNotAlg (fst p) hx hxAlg).
   - destruct hCoords as [_ hyAlg].
-    exact (TranscendentalNotAlgebraic
-             (snd p) hy hyAlg).
+    exact (TransNotAlg (snd p) hy hyAlg).
 Qed.
 
-Theorem TranscendentalSegmentUnconstructible :
+Theorem TransSegNotConstructible :
   forall p q : EuclideanPoint,
     Transcendental (PointDist p q) ->
     ~ ConstructibleSegment p q.
 Proof.
   intros p q hTrans hConstructible.
-  pose proof
-    (ConstructibleSegmentAlgebraic
-       p q hConstructible) as hLengthAlg.
-  exact (TranscendentalNotAlgebraic
-           (PointDist p q)
-           hTrans
-           hLengthAlg).
+  pose proof (CSegmentLengthAlg p q hConstructible) as hLengthAlg.
+  exact (TransNotAlg (PointDist p q) hTrans hLengthAlg).
 Qed.
 
-Definition MainProof :=
-  TranscendentalSegmentUnconstructible.
+(* A constructed segment has constructible endpoints. *)
+Axiom ConstructibleSegmentEndpoints :
+  forall p q : EuclideanPoint,
+    ConstructibleSegment p q ->
+    ConstructiblePoint p /\ ConstructiblePoint q.
+
+(* Two constructible points determine a constructible segment. *)
+Axiom ConstructiblePointsSegment :
+  forall p q : EuclideanPoint,
+    ConstructiblePoint p ->
+    ConstructiblePoint q ->
+    ConstructibleSegment p q.
+
+Definition GeoCond (p q : EuclideanPoint) : Prop :=
+  (ConstructiblePoint p /\ ConstructiblePoint q)
+    \/ ConstructibleSegment p q.  (* Unconstructible conditions are excluded. *)
+
+Theorem MainProof :
+  (forall p : EuclideanPoint,
+    (Transcendental (fst p) \/ Transcendental (snd p)) ->
+    ~ GeoCond p p) /\
+  (forall p q : EuclideanPoint,
+    Transcendental (PointDist p q) ->
+    ~ GeoCond p q).
+Proof.
+  split.
+  - intros p hTrans hGeo.
+    destruct hGeo as [[hp _] | hSeg].
+    + exact (TransPointNotConstructible p hTrans hp).
+    + destruct (ConstructibleSegmentEndpoints p p hSeg) as [hp _].
+      exact (TransPointNotConstructible p hTrans hp).
+  - intros p q hTrans hGeo.
+    destruct hGeo as [[hp hq] | hSeg].
+    + exact (TransSegNotConstructible p q hTrans
+               (ConstructiblePointsSegment p q hp hq)).
+    + exact (TransSegNotConstructible p q hTrans hSeg).
+Qed.
