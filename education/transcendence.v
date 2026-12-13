@@ -1,7 +1,7 @@
 (******************************************************************************
- * Bakaford/TranscendenceProof: The formal proof of the transcendence.       *
+ * Bakaford/TranscendenceProof: The formal proof of the transcendence.        *
  * @Author: classzheng@github                                                 *
- * @Date: 2026.12.13latest upd)                                             *
+ * @Date: 2026.12.13 (latest upd)                                             *
  * @Reference: https://classzheng.github.io/                                  *
  * @Modules: { MainProof }                                                    *
  ******************************************************************************)
